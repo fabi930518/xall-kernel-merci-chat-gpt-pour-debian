@@ -1,0 +1,15 @@
+# Exemple pour une instance de test rEFInd distincte.
+# Ne pas remplacer la configuration rEFInd principale par ce fichier.
+# Placer refind.conf à côté du binaire rEFInd de test sur la partition EFI.
+# Remplacer UUID_RACINE par l’UUID du système de fichiers racine, pas celui de l’ESP.
+# Les deux chemins ci-dessous sont relatifs à la racine de la partition EFI.
+# Utiliser l’initramfs du même noyau. Avec Secure Boot, utiliser un noyau
+# et des chargeurs signés et reconnus par la chaîne de démarrage locale.
+# Ce fichier ne contient ni clé, ni binaire EFI, et n’active pas Secure Boot.
+scanfor manual
+
+menuentry "XALL Secure Boot - test" {
+    loader /EFI/XALL-REFIND-SB/vmlinuz-xall.efi
+    initrd /EFI/XALL-REFIND-SB/initrd.img
+    options "root=UUID=UUID_RACINE ro quiet splash"
+}
