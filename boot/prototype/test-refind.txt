@@ -1,0 +1,4 @@
+XALL: BOOT OK [17 bits]
+XALL: BOOT OK [257 bits]
+Retour au menu dans 10 secondes.
+XALL: retour au menu.
