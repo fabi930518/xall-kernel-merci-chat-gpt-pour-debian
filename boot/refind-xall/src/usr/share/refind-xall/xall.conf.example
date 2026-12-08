@@ -1,0 +1,8 @@
+# Exemple à personnaliser, pas un refind.conf complet.
+# UUID_RACINE = UUID du système de fichiers racine, pas celui de l'ESP.
+# Les deux chemins sont relatifs à la racine de l'ESP de rEFInd.
+menuentry "Linux XALL (7.3.4-xall-rebuild1)" {
+    loader /EFI/XALL-REFIND-SB/vmlinuz-xall.efi
+    initrd /EFI/XALL-REFIND-SB/initrd.img
+    options "root=UUID=UUID_RACINE ro quiet splash"
+}

@@ -4,6 +4,8 @@ Pour Debian sur PC x86-64. Télécharger les paquets et les sources depuis la [p
 
 ## rEFInd : démarrer XALL sans GRUB
 
+La [procédure rEFInd XALL dans le menu UEFI](refind-xall/README.md) décrit la chaîne Secure Boot testée sur le PC et donne accès au paquet de diagnostic.
+
 Le [modèle `refind.conf.example`](refind.conf.example) décrit une entrée rEFInd de test. Elle charge le noyau XALL (`vmlinuz-xall.efi`) et son initramfs (`initrd.img`) depuis la partition EFI. L’UUID de la racine est propre à chaque installation. Tester dans un dossier séparé et garder le démarrage Debian fonctionnel.
 
 Sur x86-64, un noyau compilé avec le stub EFI peut être copié sous un nom en `.efi` : c’est toujours le même noyau, pas un deuxième chargeur. Voir la [documentation du noyau Linux](https://docs.kernel.org/7.3/admin-guide/efi-stub.html). Le noyau et les chargeurs utilisés avec Secure Boot doivent être reconnus par la chaîne de confiance locale. La préversion ne fournit ni signature valable pour toutes les machines ni clé privée.

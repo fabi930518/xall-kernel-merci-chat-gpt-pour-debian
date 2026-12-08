@@ -1,0 +1,16 @@
+Cette version de refind-xall est un complément pour rEFInd. Elle ne
+contient pas de binaire EFI, de clé ni de script d'installation.
+Le paquet ne modifie ni l'ESP, ni rEFInd, ni les entrées UEFI.
+
+Diagnostic : sudo refind-xall-check
+L'outil affiche l'ordre UEFI et recherche une entrée rEFInd XALL.
+Une entrée enregistrée mais absente de BootOrder n'apparaît pas
+forcément dans le menu du firmware. La commande ne prouve ni la
+visibilité dans le menu ni la confiance d'une signature Secure Boot.
+
+Exemple : /usr/share/refind-xall/xall.conf.example
+L'exemple suppose que le noyau et l'initramfs correspondants sont
+dans EFI/XALL-REFIND-SB, sur la même partition EFI que rEFInd.
+Vérifier ces chemins et remplacer UUID_RACINE avant utilisation.
+Ne pas remplacer le refind.conf existant par cet exemple. Garder
+l'entrée Debian et la configuration fonctionnelle de rEFInd.

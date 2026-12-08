@@ -1,0 +1,45 @@
+#!/bin/sh
+# Read EFI variables only. No configuration or firmware changes.
+set -eu
+export LC_ALL=C
+printf 'Noyau en cours : %s\n' "$(uname -r)"
+if command -v mokutil >/dev/null 2>&1; then mokutil --sb-state || :; fi
+if ! command -v efibootmgr >/dev/null 2>&1; then
+    echo 'efibootmgr est absent : impossible de lire les entrées UEFI.' >&2
+    exit 2
+fi
+if ! entries=$(efibootmgr -v); then
+    echo 'Lecture UEFI impossible. Essaie sudo refind-xall-check depuis un démarrage UEFI.' >&2
+    exit 2
+fi
+printf '%s\n' "$entries" | awk '
+/^BootCurrent:/ { current=toupper($2); print; next }
+/^BootOrder:/ { n=split(toupper($2), seq, ","); for (i=1;i<=n;i++) priority[seq[i]]=i; print; next }
+/^Boot[[:xdigit:]][[:xdigit:]][[:xdigit:]][[:xdigit:]]/ {
+    id=toupper(substr($0,5,4))
+    line=tolower($0)
+    if (line ~ /xall-refind|refind.*xall|xall.*refind/) {
+        xall[id]=$0
+        active[id]=(substr($0,9,1)=="*")
+    } else if (line ~ /refind/) print
+}
+END {
+    count=0
+    for (id in xall) {
+        count++
+        printf "%s\n  Active : %s ; ordre permanent : %s ; utilisée maintenant : %s\n", xall[id], (active[id] ? "oui" : "non"), (id in priority ? priority[id] : "non"), (id==current ? "oui" : "non")
+    }
+    if (!count) print "Aucune entrée UEFI rEFInd XALL reconnue."
+    print "La présence dans le menu affiché par le firmware et le démarrage effectif restent à vérifier sur le PC."
+}'
+if command -v findmnt >/dev/null 2>&1 && findmnt -rn -M /boot/efi -o TARGET >/dev/null; then
+    for path in refind/refind_x64.efi XALL-REFIND-SB/shimx64.efi XALL-REFIND-SB/grubx64.efi XALL-REFIND-SB/refind.conf XALL-REFIND-SB/vmlinuz-xall.efi XALL-REFIND-SB/initrd.img; do
+        if [ -s "/boot/efi/EFI/$path" ]; then
+            printf 'Présent : EFI/%s\n' "$path"
+        else
+            printf 'Absent ou illisible : EFI/%s\n' "$path"
+        fi
+    done
+else
+    echo 'Partition EFI non montée sur /boot/efi : fichiers non vérifiés.'
+fi

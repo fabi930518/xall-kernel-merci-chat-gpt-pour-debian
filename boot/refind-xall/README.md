@@ -1,0 +1,63 @@
+# rEFInd XALL dans le menu UEFI (BIOS)
+
+Cette procédure décrit la chaîne qui a démarré Linux XALL sur le PC Intel du projet avec Secure Boot. Elle est distincte du prototype `bootxall.efi` et du GRUB du labo.
+
+## 1. Paquet Debian facultatif
+
+Le [paquet `refind-xall`](refind-xall_0.1~rebuild1_xall.deb) fournit un modèle de menu et la commande de diagnostic `refind-xall-check`. Il **n’installe pas le binaire rEFInd**, ne crée pas d’entrée UEFI et ne modifie aucun fichier de la partition EFI. Les [sources du paquet](src/) et sa [somme SHA-256](SHA256SUMS) sont fournies.
+
+Depuis le dossier où les fichiers ont été téléchargés :
+
+```sh
+sha256sum -c SHA256SUMS
+sudo dpkg --add-architecture xall
+sudo apt -s --no-remove install './refind-xall_0.1~rebuild1_xall.deb'
+```
+
+Si la simulation est correcte, relancez la commande APT sans `-s`. Pour lire les entrées et chemins existants, lancez `sudo refind-xall-check`.
+
+## 2. Chaîne Secure Boot testée sur le PC
+
+Sur un PC **x86-64 UEFI**, préparez un dossier `EFI/XALL-REFIND-SB` distinct sur la partition système EFI (ESP). Laissez les dossiers Debian, rEFInd et `EFI/BOOT` existants intacts.
+
+| Fichier dans `EFI/XALL-REFIND-SB` | Ce qu’il contient |
+| --- | --- |
+| `shimx64.efi` | Shim signé issu de Debian. C’est la cible de l’entrée UEFI. |
+| `mmx64.efi` | MokManager signé, fourni avec ce shim. |
+| `grubx64.efi` | **Le binaire rEFInd**, signé par une clé de confiance pour shim. Ce nom est attendu par le shim x64 ; ce fichier n’est pas GRUB. |
+| `vmlinuz-xall.efi` | Noyau XALL `7.3.4-xall-rebuild1` avec stub EFI, signé. |
+| `initrd.img` | Copie de l’initramfs du même noyau. Vérifiez l’espace libre de l’ESP avant la copie. |
+| `refind.conf` | [Modèle de menu](../refind.conf.example) à adapter avec l’UUID du système de fichiers racine, pas avec celui de l’ESP. |
+
+Utilisez [shim-signed](https://packages.debian.org/trixie/shim-signed) et ses [fichiers compagnons](https://packages.debian.org/trixie/shim-helpers-amd64-signed). Si vous signez localement rEFInd et le noyau XALL avec `sbsign`, vérifiez les deux signatures avec `sbverify --cert` et l’inscription du **certificat public** avec `sudo mokutil --test-key chemin/vers/certificat.der`. Les fichiers signés localement et les clés du PC ne sont pas fournis dans le dépôt. Gardez Secure Boot activé et suivez le [guide Debian Secure Boot](https://wiki.debian.org/fr/SecureBoot) pour inscrire votre propre certificat si nécessaire.
+
+## 3. Faire apparaître rEFInd XALL dans l’UEFI
+
+Le firmware enregistre **une entrée vers shim**. Le menu Linux XALL, lui, vient de `refind.conf`. Vérifiez d’abord les entrées existantes et le disque qui porte l’ESP :
+
+```sh
+findmnt -M /boot/efi -o SOURCE,FSTYPE,TARGET
+lsblk -o PATH,PKNAME,PARTN,PARTUUID
+sudo efibootmgr -v
+```
+
+Si cette entrée n’existe pas et que tous les fichiers ont été vérifiés, remplacez `/dev/DISQUE` par le **disque entier** qui porte l’ESP et `NUMERO` par son numéro de partition :
+
+```sh
+sudo efibootmgr --create-only --disk /dev/DISQUE --part NUMERO \
+  --label 'rEFInd XALL Secure Boot - test' \
+  --loader '\EFI\XALL-REFIND-SB\shimx64.efi'
+```
+
+Repérez le numéro `BootXXXX` donné par `efibootmgr`. Utilisez `sudo efibootmgr --bootnext XXXX` pour un essai d’un seul démarrage, sans changer l’ordre permanent. Sélectionnez **XALL Secure Boot - test** dans rEFInd. Après démarrage, vérifiez `sudo efibootmgr -v` (`BootCurrent`), `mokutil --sb-state` et `uname -r`. Le numéro observé sur le PC de référence était `0002` ; il peut être différent ailleurs.
+
+Après un essai réussi, placez l’entrée dans l’ordre de démarrage depuis le firmware si nécessaire, en conservant les entrées de secours. Certains firmwares n’affichent pas une entrée tant qu’elle n’est pas dans `BootOrder`. Aucune désinstallation de GRUB n’est requise pour cette chaîne. [Manuel d’efibootmgr](https://manpages.debian.org/trixie/efibootmgr/efibootmgr.8.en.html).
+
+## Reconstruire le paquet de diagnostic
+
+```sh
+cd boot/refind-xall
+dpkg-deb --root-owner-group --build src 'refind-xall_0.1~rebuild1_xall.deb'
+```
+
+Cette reconstruction du paquet de diagnostic n’effectue aucune installation. La somme publiée correspond au fichier téléchargé, pas nécessairement à une reconstruction locale.

@@ -1,0 +1,10 @@
+Package: refind-xall
+Version: 0.1~rebuild1
+Architecture: xall
+Maintainer: XALL local rebuild <xall-rebuild@localhost>
+Section: admin
+Priority: optional
+Suggests: refind, efibootmgr, mokutil
+Description: XALL menu template and read-only diagnostics for rEFInd
+ Provides an example menu entry and a read-only UEFI status command.
+ Does not install a boot manager or change files on the EFI partition.
