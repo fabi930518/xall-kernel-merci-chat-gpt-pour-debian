@@ -53,6 +53,14 @@ Repérez le numéro `BootXXXX` donné par `efibootmgr`. Utilisez `sudo efibootmg
 
 Après un essai réussi, placez l’entrée dans l’ordre de démarrage depuis le firmware si nécessaire, en conservant les entrées de secours. Certains firmwares n’affichent pas une entrée tant qu’elle n’est pas dans `BootOrder`. Aucune désinstallation de GRUB n’est requise pour cette chaîne. [Manuel d’efibootmgr](https://manpages.debian.org/trixie/efibootmgr/efibootmgr.8.en.html).
 
+## Variante facultative : XALL - test ppfeaturemask
+
+Cette [entrée supplémentaire](ppfeaturemask.conf.example) a démarré depuis rEFInd classique sur le PC de référence. Elle lance **le même noyau XALL et le même initramfs** que l’entrée normale. Seules les options du pilote graphique changent.
+
+Pour l’essayer, ajoutez le bloc au `refind.conf` de l’instance rEFInd que vous utilisez, sans remplacer le fichier ni modifier l’entrée par défaut. Remplacez `UUID_RACINE` par l’UUID de votre système de fichiers racine et vérifiez que les chemins EFI correspondent à votre installation.
+
+Cette variante est destinée au matériel AMD CIK testé. `radeon.cik_support=0` et `amdgpu.cik_support=1` sélectionnent le pilote `amdgpu` pour cette famille de GPU. `amdgpu.ppfeaturemask=0xffffffff` remplace le masque de fonctionnalités d’alimentation choisi par le pilote. Ce n’est pas un réglage recommandé par défaut : gardez l’entrée normale pour les autres machines ou si la variante provoque un problème graphique. [Paramètres du pilote AMDGPU](https://docs.kernel.org/gpu/amdgpu/module-parameters.html).
+
 ## Reconstruire le paquet de diagnostic
 
 ```sh
