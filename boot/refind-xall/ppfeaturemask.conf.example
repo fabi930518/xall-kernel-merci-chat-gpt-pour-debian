@@ -1,0 +1,9 @@
+# Variante facultative pour le matériel AMD testé sur le PC de référence.
+# Copier ce bloc dans le refind.conf voulu sans remplacer le menu existant.
+# UUID_RACINE = UUID du système de fichiers racine, pas celui de l’ESP.
+# Garder l’entrée XALL normale comme choix par défaut.
+menuentry "XALL - test ppfeaturemask" {
+    loader /EFI/XALL-REFIND-SB/vmlinuz-xall.efi
+    initrd /EFI/XALL-REFIND-SB/initrd.img
+    options "root=UUID=UUID_RACINE ro quiet splash radeon.cik_support=0 amdgpu.cik_support=1 amdgpu.ppfeaturemask=0xffffffff"
+}
