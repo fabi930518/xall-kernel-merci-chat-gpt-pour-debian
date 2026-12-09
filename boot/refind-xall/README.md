@@ -33,7 +33,7 @@ Utilisez [shim-signed](https://packages.debian.org/trixie/shim-signed) et ses [f
 
 ## 3. Faire apparaître rEFInd XALL dans l’UEFI
 
-**Sur le PC MSI testé, créer l’entrée ne suffisait pas : elle n’est apparue dans le menu F11 qu’après avoir été ajoutée à `BootOrder`.** Il n’est pas nécessaire de la mettre en premier ni de retirer Debian ou Windows.
+**Sur le PC MSI testé, créer l’entrée ne suffisait pas : elle n’est apparue dans le menu de démarrage du BIOS qu’après avoir été ajoutée à `BootOrder`.** Il n’est pas nécessaire de la mettre en premier ni de retirer Debian ou Windows.
 
 1. **Vérifier la partition EFI et les entrées existantes** :
 
@@ -57,7 +57,7 @@ Utilisez [shim-signed](https://packages.debian.org/trixie/shim-signed) et ses [f
 
 3. **Ajouter son numéro à la fin de `BootOrder`**, s’il n’y figure pas déjà. Recopiez les numéros existants dans le même ordre, puis ajoutez celui de rEFInd XALL. Exemple : si votre ordre est `0002,0001,0000` et votre nouvelle entrée est `0004`, la commande est `sudo efibootmgr --bootorder 0002,0001,0000,0004`. Adaptez les numéros à votre machine et vérifiez le résultat avec `sudo efibootmgr`. Le premier choix et les entrées de secours restent inchangés.
 
-4. **Tester dans le menu de démarrage du firmware** (`F11` sur le PC MSI testé). Sélectionnez **rEFInd XALL - EFI correcte** dans le firmware, puis **XALL Secure Boot - test** dans rEFInd. Ce n’est pas l’entrée XALL du GRUB Debian : cette dernière peut viser un autre fichier noyau.
+4. **Appuyer sur la touche du menu de démarrage du BIOS/UEFI.** Cette touche dépend de la marque et du modèle du PC. Sélectionnez **rEFInd XALL - EFI correcte** dans le menu de démarrage, puis **XALL Secure Boot - test** dans rEFInd. Ce n’est pas l’entrée XALL du GRUB Debian : cette dernière peut viser un autre fichier noyau.
 
    ```sh
    sudo efibootmgr | grep '^BootCurrent:'
