@@ -6,7 +6,7 @@ Cette procédure décrit la chaîne qui a démarré Linux XALL sur le PC Intel d
 
 Le [paquet `refind-xall`](refind-xall_0.1~rebuild1_xall.deb) fournit un modèle de menu et la commande de diagnostic `refind-xall-check`. Il **n’installe pas le binaire rEFInd**, ne crée pas d’entrée UEFI et ne modifie aucun fichier de la partition EFI. Les [sources du paquet](src/) et sa [somme SHA-256](SHA256SUMS) sont fournies.
 
-Depuis le dossier où les fichiers ont été téléchargés :
+Le `.deb` est déjà prêt : il n’y a rien à reconstruire ni à lancer depuis `/boot/efi`. Depuis le dossier où les fichiers ont été téléchargés :
 
 ```sh
 sha256sum -c SHA256SUMS
@@ -33,25 +33,41 @@ Utilisez [shim-signed](https://packages.debian.org/trixie/shim-signed) et ses [f
 
 ## 3. Faire apparaître rEFInd XALL dans l’UEFI
 
-Le firmware enregistre **une entrée vers shim**. Le menu Linux XALL, lui, vient de `refind.conf`. Vérifiez d’abord les entrées existantes et le disque qui porte l’ESP :
+**Sur le PC MSI testé, créer l’entrée ne suffisait pas : elle n’est apparue dans le menu F11 qu’après avoir été ajoutée à `BootOrder`.** Il n’est pas nécessaire de la mettre en premier ni de retirer Debian ou Windows.
 
-```sh
-findmnt -M /boot/efi -o SOURCE,FSTYPE,TARGET
-lsblk -o PATH,PKNAME,PARTN,PARTUUID
-sudo efibootmgr -v
-```
+1. **Vérifier la partition EFI et les entrées existantes** :
 
-Si cette entrée n’existe pas et que tous les fichiers ont été vérifiés, remplacez `/dev/DISQUE` par le **disque entier** qui porte l’ESP et `NUMERO` par son numéro de partition :
+   ```sh
+   findmnt -M /boot/efi -o SOURCE,FSTYPE,TARGET
+   lsblk -o PATH,PKNAME,PARTN,PARTUUID,FSTYPE,MOUNTPOINTS
+   sudo efibootmgr -v
+   ```
 
-```sh
-sudo efibootmgr --create-only --disk /dev/DISQUE --part NUMERO \
-  --label 'rEFInd XALL Secure Boot - test' \
-  --loader '\EFI\XALL-REFIND-SB\shimx64.efi'
-```
+   Repérez la partition `vfat` montée sur `/boot/efi`, qui contient `EFI/XALL-REFIND-SB/shimx64.efi`. Relevez son `PARTUUID`, son disque parent (`PKNAME`) et son numéro (`PARTN`). Les noms `nvme0n1` et `nvme1n1` peuvent changer au redémarrage : ne réutilisez pas un ancien numéro de disque sans vérifier.
 
-Repérez le numéro `BootXXXX` donné par `efibootmgr`. Utilisez `sudo efibootmgr --bootnext XXXX` pour un essai d’un seul démarrage, sans changer l’ordre permanent. Sélectionnez **XALL Secure Boot - test** dans rEFInd. Après démarrage, vérifiez `sudo efibootmgr -v` (`BootCurrent`), `mokutil --sb-state` et `uname -r`. Le numéro observé sur le PC de référence était `0002` ; il peut être différent ailleurs.
+2. **Créer l’entrée seulement si elle n’existe pas déjà** sur cette partition. Dans la commande, remplacez `/dev/DISQUE` par le disque parent et `NUMERO` par le numéro de la partition :
 
-Après un essai réussi, placez l’entrée dans l’ordre de démarrage depuis le firmware si nécessaire, en conservant les entrées de secours. Certains firmwares n’affichent pas une entrée tant qu’elle n’est pas dans `BootOrder`. Aucune désinstallation de GRUB n’est requise pour cette chaîne. [Manuel d’efibootmgr](https://manpages.debian.org/trixie/efibootmgr/efibootmgr.8.en.html).
+   ```sh
+   sudo efibootmgr --create-only --disk /dev/DISQUE --part NUMERO \
+     --label 'rEFInd XALL - EFI correcte' \
+     --loader '\EFI\XALL-REFIND-SB\shimx64.efi'
+   ```
+
+   Vérifiez dans `sudo efibootmgr -v` que cette entrée `BootXXXX` pointe vers le bon `PARTUUID` et le bon fichier. Ne sélectionnez pas une entrée qui vise une autre partition, même si son nom contient XALL.
+
+3. **Ajouter son numéro à la fin de `BootOrder`**, s’il n’y figure pas déjà. Recopiez les numéros existants dans le même ordre, puis ajoutez celui de rEFInd XALL. Exemple : si votre ordre est `0002,0001,0000` et votre nouvelle entrée est `0004`, la commande est `sudo efibootmgr --bootorder 0002,0001,0000,0004`. Adaptez les numéros à votre machine et vérifiez le résultat avec `sudo efibootmgr`. Le premier choix et les entrées de secours restent inchangés.
+
+4. **Tester dans le menu de démarrage du firmware** (`F11` sur le PC MSI testé). Sélectionnez **rEFInd XALL - EFI correcte** dans le firmware, puis **XALL Secure Boot - test** dans rEFInd. Ce n’est pas l’entrée XALL du GRUB Debian : cette dernière peut viser un autre fichier noyau.
+
+   ```sh
+   sudo efibootmgr | grep '^BootCurrent:'
+   uname -r
+   mokutil --sb-state
+   ```
+
+   `BootCurrent` doit correspondre à la nouvelle entrée, `uname -r` doit afficher `7.3.4-xall-rebuild1` pour cette préversion, et `SecureBoot enabled` confirme l’essai avec Secure Boot. Le numéro `0004` était celui de l’essai sur le PC de référence, pas un numéro à réutiliser.
+
+[Manuel d’efibootmgr](https://manpages.debian.org/trixie/efibootmgr/efibootmgr.8.en.html).
 
 ## Variante facultative : XALL - test ppfeaturemask
 
@@ -71,7 +87,9 @@ Cette variante est destinée au matériel AMD CIK testé. `radeon.cik_support=0`
 
 Après restauration, vérifiez que le noyau chargé par rEFInd, son initramfs et les modules installés correspondent. Sur le PC de référence, `uname -r` doit afficher `7.3.4-xall-rebuild1` pour cette préversion.
 
-## Reconstruire le paquet de diagnostic
+## Reconstruire le paquet de diagnostic (facultatif)
+
+Cette étape est réservée à la reconstruction depuis une copie du dépôt Git. Elle n’est pas nécessaire pour installer le `.deb` téléchargé.
 
 ```sh
 cd boot/refind-xall
