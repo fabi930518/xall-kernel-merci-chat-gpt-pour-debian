@@ -69,6 +69,27 @@ Utilisez [shim-signed](https://packages.debian.org/trixie/shim-signed) et ses [f
 
 [Manuel d’efibootmgr](https://manpages.debian.org/trixie/efibootmgr/efibootmgr.8.en.html).
 
+## NVIDIA avec Secure Boot : deux certificats MOK
+
+Sur le PC de référence (RTX 3060), la configuration testée utilise deux certificats distincts : **XALL** pour signer rEFInd et le noyau, et **NVIDIA** pour la signature des modules du pilote. Le certificat NVIDIA ne remplace pas celui de XALL.
+
+1. Démarrez sur **rEFInd XALL**, puis sélectionnez **XALL Secure Boot - test**. Si vous installez le pilote avec le fichier NVIDIA `.run`, lancez-le depuis une console, session graphique arrêtée, avec les en-têtes du noyau XALL en cours. Dans les options de signature de l’installateur, choisissez de générer une nouvelle paire de clés. Notez le chemin du certificat public indiqué à la fin.
+2. Si le certificat NVIDIA n’est pas encore inscrit, remplacez le chemin ci-dessous par celui affiché par l’installateur :
+
+   ```sh
+   sudo mokutil --import /chemin/vers/certificat-nvidia.der
+   ```
+
+   Choisissez un mot de passe temporaire. Au redémarrage via **rEFInd XALL**, validez dans l’écran bleu de MokManager : **Enroll MOK → Continue → Yes**, puis saisissez ce mot de passe et redémarrez. Si le certificat XALL n’est pas déjà inscrit, inscrivez aussi son certificat public de la même façon. Ne partagez jamais les clés privées.
+3. De retour sous Linux, vérifiez que Secure Boot est activé et que le pilote détecte la carte :
+
+   ```sh
+   mokutil --sb-state
+   nvidia-smi -L
+   ```
+
+Si les deux vérifications passent déjà, il n’y a rien à réinstaller ni à réinscrire. [Guide NVIDIA : signature des modules et génération du certificat](https://download.nvidia.com/XFree86/Linux-x86_64/620.85.02/README/installdriver.html#modulesigning).
+
 ## Variante facultative : XALL - test ppfeaturemask
 
 Cette [entrée supplémentaire](ppfeaturemask.conf.example) a démarré depuis rEFInd classique sur le PC de référence. Elle lance **le même noyau XALL et le même initramfs** que l’entrée normale. Seules les options du pilote graphique changent.
